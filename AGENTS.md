@@ -85,9 +85,10 @@ tox -e flake8
 
 The project uses GitHub Actions for CI:
 
-- `functional-tests.yml` - Main CI: flake8 linting, requirements validation,
-  and automated Claude Code review, behind a `check_paths` filter job so a
-  docs-only change does not pay for a virtual machine
+- `functional-tests.yml` - Main CI: flake8 linting, the source size ratchet,
+  requirements validation, and automated Claude Code review, behind a
+  `check_paths` filter job so a docs-only change does not pay for a virtual
+  machine
 - `pr-re-review.yml` - Re-trigger automated review via bot comment
 - `pr-retest.yml` - Re-run functional tests via bot comment
 - `supply-chain.yml` - Scans the git history for leaked credentials and
@@ -129,3 +130,11 @@ Run `pre-commit run --all-files` before committing. Hooks include:
 - `skillsaw` - Agent context linting (also run in CI)
 - `actionlint` - GitHub Actions workflow linting
 - `shellcheck` - Shell script linting
+- `source-size-ratchet` - Fails when a source file over 1,500 lines grows past
+  its entry in `tools/source-size-baseline`, or crosses the threshold with no
+  entry (also run in CI). Growing such a file means raising its entry by hand
+  in the same change, and saying in the pull request description why the file
+  should grow rather than split. Never edit `tools/source-size-ratchet.py`: it
+  is a byte-for-byte copy of a shakenfist/development template, changed there
+  and re-synced. See "Source file size" in
+  [docs/development.md](docs/development.md).
