@@ -82,6 +82,16 @@ Available built-in examples:
 - `shakenfist-ci-failure` - Shaken Fist CI failure diagnostics
 - `openstack-kolla-ansible` - OpenStack Kolla-Ansible diagnostics
 
+### How `--target` is resolved
+
+A file which exists always wins, so a configuration of your own named
+`shakenfist-ci-failure.cwd` in the working directory is used in preference
+to the built-in of that name. Failing that, a target containing a `/` is
+treated as a path that does not exist, and a target without one is looked
+up among the built-in examples. The built-ins are read out of the installed
+package, so they resolve the same way whether clingwrap was installed from
+a wheel or run from a source checkout.
+
 ### 3. Standard Input
 
 Pipe configuration via stdin (omit `--target`):
