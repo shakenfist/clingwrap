@@ -1,3 +1,4 @@
+import importlib.resources
 import os
 import subprocess
 import sys
@@ -13,7 +14,9 @@ from clingwrap import main
 # Names of the configurations shipped in clingwrap/examples/. These are the
 # names the documentation tells people to pass to --target, and they are what
 # pyproject.toml's package-data entry ships, so a test which invented its own
-# name would not notice the packaging breaking.
+# name would not notice the packaging breaking. Written out rather than
+# derived for that reason, and held to the directory's real contents by
+# test_the_shipped_examples_are_exactly_this_list below.
 SHIPPED_EXAMPLES = ['openstack-kolla-ansible', 'shakenfist-ci-failure']
 
 
@@ -47,6 +50,18 @@ class ReadBuiltinTargetTestCase(testtools.TestCase):
     importlib.resources.path() for the examples *directory*, which raises
     IsADirectoryError on every Python before 3.12.
     """
+
+    def test_the_shipped_examples_are_exactly_this_list(self):
+        # Keeps the hand-written list honest in both directions: deleting or
+        # renaming an example already failed the tests which read it, but
+        # adding one would otherwise go untested and nothing would say so.
+        # The whole directory listing is compared rather than the .cwd files
+        # in it, so a stray file under package-data's examples/*.cwd glob
+        # shows up here too.
+        examples = importlib.resources.files('clingwrap') / 'examples'
+        self.assertEqual(
+            sorted(f'{name}.cwd' for name in SHIPPED_EXAMPLES),
+            sorted(entry.name for entry in examples.iterdir()))
 
     def test_every_shipped_example_is_readable(self):
         for name in SHIPPED_EXAMPLES:
@@ -128,6 +143,11 @@ class ReadTargetConfigurationTestCase(TempDirTestCase):
         self.assertIn('typo', str(e))
         self.assertIn('neither an existing file', str(e))
         self.assertIn('built-in configuration', str(e))
+        # The combined message is the general one, so the specific miss is
+        # chained rather than discarded: a caller which catches TargetError
+        # can still tell which of the two readings failed and how.
+        self.assertIn('No built-in configuration named typo',
+                      str(e.__cause__))
 
     def test_directory_target_reports_a_directory(self):
         # Issue #96 in another guise: a directory handed to a file-reading
@@ -155,6 +175,7 @@ class ReadTargetConfigurationTestCase(TempDirTestCase):
         e = self.assertRaises(main.TargetError,
                               main.read_target_configuration, path)
         self.assertIn('could not be read', str(e))
+        self.assertIsInstance(e.__cause__, OSError)
 
     def test_configurations_are_decoded_as_utf8_whatever_the_locale(self):
         # A diagnostics tool is run from init scripts, cron and CI
@@ -176,7 +197,8 @@ class ReadTargetConfigurationTestCase(TempDirTestCase):
         script = (
             'import locale, pathlib, sys\n'
             'encoding = locale.getpreferredencoding(False).lower()\n'
-            'assert encoding in ("ascii", "ansi_x3.4-1968"), encoding\n'
+            'assert encoding in ("ascii", "us-ascii",\n'
+            '                    "ansi_x3.4-1968"), encoding\n'
             'from unittest import mock\n'
             'from clingwrap import main\n'
             'read = [main.read_target_configuration(sys.argv[1])]\n'

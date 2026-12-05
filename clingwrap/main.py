@@ -242,7 +242,8 @@ def read_target_file(target):
             return f.read()
     except (OSError, UnicodeDecodeError) as e:
         raise TargetError(
-            f'Target configuration file {target} could not be read: {e}')
+            f'Target configuration file {target} could not be read: '
+            f'{e}') from e
 
 
 def read_target_configuration(target):
@@ -264,13 +265,15 @@ def read_target_configuration(target):
         raise TargetError(f'Target configuration file {target} does not exist')
 
     # The combined message belongs here, where both readings were tried:
-    # read_builtin_target() only ever consults the built-ins.
+    # read_builtin_target() only ever consults the built-ins. Its own
+    # message is chained rather than dropped, since it is the more specific
+    # of the two and only the CLI reduces a TargetError to str().
     try:
         return read_builtin_target(target)
-    except TargetError:
+    except TargetError as e:
         raise TargetError(
             f'Target {target} is neither an existing file nor a '
-            'built-in configuration')
+            'built-in configuration') from e
 
 
 @click.group()

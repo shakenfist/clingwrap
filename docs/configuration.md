@@ -109,11 +109,12 @@ The target is matched literally, and a file which exists wins. So
 holding it, and `--target /path/to/myconfig.cwd` reads it from anywhere.
 
 A built-in is only ever reached by its bare name, with no extension and
-no `/`. That means a built-in cannot be shadowed: `--target
-shakenfist-ci-failure` resolves to the shipped example whatever the
-working directory holds, because there is no file of that exact name —
-your own copy would be `shakenfist-ci-failure.cwd`, and naming it in full
-is what reads it instead.
+no `/`. An existing file is still preferred, though, so a built-in is not
+privileged: `--target shakenfist-ci-failure` reads the shipped example
+because your own copy of it would be `shakenfist-ci-failure.cwd`, and
+naming it in full is what reads that instead. A file named exactly
+`shakenfist-ci-failure`, with no extension, in the working directory
+would be read in place of the built-in.
 
 A target which contains a `/` and does not exist is reported as a missing
 file rather than looked up among the built-ins, since a built-in name is

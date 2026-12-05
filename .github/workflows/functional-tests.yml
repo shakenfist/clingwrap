@@ -222,6 +222,12 @@ jobs:
       # being handed a directory. The tests assert the behaviour the
       # fixed code has on every supported Python instead of relying on
       # the interpreter here to fail on the old code.
+      #
+      # Nothing in CI runs on 3.9, the declared floor, and that is a known
+      # gap rather than an oversight: the runner pool is debian-13 only, so
+      # a floor environment would mean downloading a standalone interpreter
+      # on every run. A change that depends on 3.12+ importlib.resources
+      # behaviour would therefore pass here and break an install on 3.9.
       - name: Run unit tests
         timeout-minutes: 10
         run: |
