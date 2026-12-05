@@ -14,7 +14,10 @@ dynamic = ["version"]
 
 description = "Build bundles of debugging information for system crashes"
 readme = "README.md"
-requires-python = ">=3.7"
+# 3.9, not 3.7: clingwrap reads its built-in example configurations with
+# importlib.resources.files(), which landed in 3.9. 3.7 and 3.8 are both
+# long past end of life and were never tested here. See issue #96.
+requires-python = ">=3.9"
 dependencies = [
     "oslo.concurrency",     # apache2
     "click>=7.1.1",         # bsd

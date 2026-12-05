@@ -30,6 +30,7 @@ New user-visible documentation belongs in `docs/`; this file and
 | `clingwrap/main.py` | Core implementation - all job classes and CLI |
 | `pyproject.toml` | Project metadata, dependencies, and build configuration |
 | `clingwrap/examples/*.cwd` | Example configuration files |
+| `clingwrap/tests/` | Unit tests, run by stestr via `.stestr.conf` |
 | `docs/` | Documentation directory |
 
 ## Architecture
@@ -46,7 +47,7 @@ Jobs are processed depth-first to minimize memory usage.
 
 ## Code Style
 
-- Python 3.7+ compatible
+- Python 3.9+ compatible
 - Line length: 120 characters (flake8 configuration)
 - Single quotes for strings except docstrings
 - Use oslo.concurrency for process execution
@@ -56,14 +57,19 @@ Jobs are processed depth-first to minimize memory usage.
 Run tests with:
 
 ```bash
-tox -e py38
+tox -epy3
 ```
 
 Run linting with:
 
 ```bash
-tox -e flake8
+tox -eflake8
 ```
+
+A test must never execute a gathered configuration: doing so runs the
+bundle's shell commands against the machine running the tests. Stop
+`gather()` at configuration parsing instead. See "Running the tests" in
+[docs/development.md](docs/development.md).
 
 ## Common Tasks
 
@@ -85,10 +91,10 @@ tox -e flake8
 
 The project uses GitHub Actions for CI:
 
-- `functional-tests.yml` - Main CI: flake8 linting, the source size ratchet,
-  requirements validation, and automated Claude Code review, behind a
-  `check_paths` filter job so a docs-only change does not pay for a virtual
-  machine
+- `functional-tests.yml` - Main CI: flake8 linting, unit tests, the source
+  size ratchet, requirements validation, and automated Claude Code review,
+  behind a `check_paths` filter job so a docs-only change does not pay for a
+  virtual machine
 - `pr-re-review.yml` - Re-trigger automated review via bot comment
 - `pr-retest.yml` - Re-run functional tests via bot comment
 - `supply-chain.yml` - Scans the git history for leaked credentials and

@@ -212,6 +212,28 @@ jobs:
           . /tmp/venv-test/bin/activate
           tox -eflake8
 
+      # A step in this job rather than a job of its own, so it needs no
+      # entry in the two merge gates' needs: lists below. tox's py3
+      # environment runs stestr against clingwrap/tests, which is where
+      # the regression test for issue #96 lives. This runner is
+      # debian-13, so Python 3.13: that interpreter cannot by itself
+      # reproduce #96, because 3.12 reimplemented
+      # importlib.resources.path() on top of files() and so tolerates
+      # being handed a directory. The tests assert the behaviour the
+      # fixed code has on every supported Python instead of relying on
+      # the interpreter here to fail on the old code.
+      #
+      # Nothing in CI runs on 3.9, the declared floor, and that is a known
+      # gap rather than an oversight: the runner pool is debian-13 only, so
+      # a floor environment would mean downloading a standalone interpreter
+      # on every run. A change that depends on 3.12+ importlib.resources
+      # behaviour would therefore pass here and break an install on 3.9.
+      - name: Run unit tests
+        timeout-minutes: 10
+        run: |
+          . /tmp/venv-test/bin/activate
+          tox -epy3
+
       - name: Attempt to install requirements
         timeout-minutes: 5
         run: |

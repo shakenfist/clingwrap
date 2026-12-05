@@ -180,6 +180,102 @@ def rehydrate_job(**kwargs):
     return JOB_MAP.get(kwargs['type']['class'])(**kwargs)
 
 
+class TargetError(Exception):
+    """A --target could not be resolved to a configuration."""
+
+
+def read_builtin_target(name):
+    """Return the text of a built-in example configuration.
+
+    The examples ship as package data (see the package-data entry in
+    pyproject.toml), so they are addressed through importlib.resources
+    rather than relative to __file__: an installed clingwrap need not be
+    an unpacked directory on disk.
+
+    files() returns a Traversable for the package, which is then
+    navigated to the resource. Do not reach for importlib.resources.path()
+    here: it takes a package and the name of a resource *file*, so asking
+    it for the examples directory raised IsADirectoryError on every Python
+    before 3.12, where path() was reimplemented on top of files() and
+    began tolerating a directory by accident. See issue #96.
+
+    The name is validated here rather than in the caller, so that the
+    guarantee travels with the function: for a filesystem-backed package
+    the navigation below is a pathlib join, and a name containing a
+    separator would walk out of the examples directory.
+    """
+    if name != os.path.basename(name) or name in ('', '.', '..'):
+        raise TargetError(
+            f'Built-in configuration name {name} is not a bare name')
+
+    resource = (importlib.resources.files('clingwrap') / 'examples'
+                / f'{name}.cwd')
+    if not resource.is_file():
+        raise TargetError(f'No built-in configuration named {name}')
+
+    # Configurations are UTF-8, not whatever the locale says: a diagnostics
+    # tool is run from init scripts, cron and CI containers, where LC_ALL=C
+    # makes locale.getpreferredencoding() ASCII.
+    return resource.read_text(encoding='utf-8')
+
+
+def read_target_file(target):
+    """Return the text of a configuration file named by --target.
+
+    Every way reading a path the user named can fail becomes a TargetError,
+    so the CLI reports it rather than ending in a traceback. The caller has
+    only established that the name resolves, so the shape of what it
+    resolves to is checked here: a directory handed to open() is issue #96
+    in another guise, and a fifo or device would block in read() rather
+    than fail.
+    """
+    if os.path.isdir(target):
+        raise TargetError(
+            f'Target configuration file {target} is a directory')
+
+    if not os.path.isfile(target):
+        raise TargetError(
+            f'Target configuration file {target} is not a regular file')
+
+    try:
+        with open(target, encoding='utf-8') as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        raise TargetError(
+            f'Target configuration file {target} could not be read: '
+            f'{e}') from e
+
+
+def read_target_configuration(target):
+    """Resolve a --target to the text of a configuration.
+
+    A target is either the path of a .cwd file or the bare name of one of
+    the built-in examples. A name is never a path, so a target which
+    contains a path separator but does not exist is a missing file rather
+    than a lookup against the built-ins.
+
+    Matching is literal: the built-ins are named without the .cwd
+    extension, so a file of your own only wins where the target names it
+    exactly. See "How --target is resolved" in docs/configuration.md.
+    """
+    if os.path.exists(target):
+        return read_target_file(target)
+
+    if '/' in target or os.sep in target:
+        raise TargetError(f'Target configuration file {target} does not exist')
+
+    # The combined message belongs here, where both readings were tried:
+    # read_builtin_target() only ever consults the built-ins. Its own
+    # message is chained rather than dropped, since it is the more specific
+    # of the two and only the CLI reduces a TargetError to str().
+    try:
+        return read_builtin_target(target)
+    except TargetError as e:
+        raise TargetError(
+            f'Target {target} is neither an existing file nor a '
+            'built-in configuration') from e
+
+
 @click.group()
 @click.pass_context
 def cli(ctx):
@@ -198,26 +294,11 @@ def gather(ctx, target=None, output=None):
     # Collect our commands from the target file or stdin
     cmds = ''
     if target:
-        if os.path.exists(target):
-            # Target is a file path
-            with open(target) as f:
-                cmds = f.read()
-
-        elif target.find('/') != -1:
-            print('Target configuration names should contain paths')
+        try:
+            cmds = read_target_configuration(target)
+        except TargetError as e:
+            print(str(e))
             sys.exit(1)
-
-        else:
-            # Target might also be the _name_ of a configuration we ship as an
-            # example.
-            with importlib.resources.path('clingwrap', 'examples') as data_path:
-                target_path = os.path.join(data_path, f'{target}.cwd')
-                if not os.path.exists(target_path):
-                    print('Target path {target_path} does not exist')
-                    sys.exit(1)
-
-                with open(target_path) as f:
-                    cmds = f.read()
 
     else:
         print('Reading command from stdin, send EOF to start processing')
@@ -231,7 +312,11 @@ def gather(ctx, target=None, output=None):
         with tempfile.TemporaryDirectory(dir='/tmp', prefix='clingwrap') as td:
             log_file = os.path.join(td, 'clingwrap.log')
 
-            with open(log_file, 'w') as log:
+            # UTF-8 rather than the locale encoding for the same reason as
+            # the configuration: under LC_ALL=C a job which logged a
+            # non-ASCII byte of command output would abort the collection
+            # with UnicodeEncodeError.
+            with open(log_file, 'w', encoding='utf-8') as log:
                 def log_write(job_type, job_id, s):
                     log_string = f'{datetime.datetime.now()} ['
                     if job_type:
@@ -270,7 +355,7 @@ def gather(ctx, target=None, output=None):
                 for job_kwargs in queued:
                     process_job(job_kwargs)
 
-            with open(log_file) as log:
+            with open(log_file, encoding='utf-8') as log:
                 zipped.writestr('clingwrap.log', log.read())
 
 
