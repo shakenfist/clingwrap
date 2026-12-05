@@ -82,16 +82,6 @@ Available built-in examples:
 - `shakenfist-ci-failure` - Shaken Fist CI failure diagnostics
 - `openstack-kolla-ansible` - OpenStack Kolla-Ansible diagnostics
 
-### How `--target` is resolved
-
-A file which exists always wins, so a configuration of your own named
-`shakenfist-ci-failure.cwd` in the working directory is used in preference
-to the built-in of that name. Failing that, a target containing a `/` is
-treated as a path that does not exist, and a target without one is looked
-up among the built-in examples. The built-ins are read out of the installed
-package, so they resolve the same way whether clingwrap was installed from
-a wheel or run from a source checkout.
-
 ### 3. Standard Input
 
 Pipe configuration via stdin (omit `--target`):
@@ -111,6 +101,25 @@ clingwrap gather --output debug.zip << 'EOF'
   destination: _commands/uname
 EOF
 ```
+
+### How `--target` is resolved
+
+The target is matched literally, and a file which exists wins. So
+`--target myconfig.cwd` reads that file when run from the directory
+holding it, and `--target /path/to/myconfig.cwd` reads it from anywhere.
+
+A built-in is only ever reached by its bare name, with no extension and
+no `/`. That means a built-in cannot be shadowed: `--target
+shakenfist-ci-failure` resolves to the shipped example whatever the
+working directory holds, because there is no file of that exact name —
+your own copy would be `shakenfist-ci-failure.cwd`, and naming it in full
+is what reads it instead.
+
+A target which contains a `/` and does not exist is reported as a missing
+file rather than looked up among the built-ins, since a built-in name is
+never a path. The built-ins are read out of the installed package, so they
+resolve the same way whether clingwrap was installed from a wheel or run
+from a source checkout.
 
 ## Best Practices
 
