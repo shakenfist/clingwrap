@@ -191,10 +191,11 @@ jobs:
       # pull request plants there -- a tools/fnmatch.py, say -- cannot
       # shadow the standard library and run inside the check. No path
       # filter of its own beyond check_paths, for the same reason the
-      # pre-commit hook is always_run: any source file, the baseline or
-      # the exclude file can change the verdict, and all three are
-      # inside the code filter rather than under docs/.
-      - name: Check source files against the baseline
+      # pre-commit hook is always_run: any tracked file the tool
+      # measures, either baseline or either exclude file can change the
+      # verdict, and all of them are inside the code filter rather than
+      # under docs/.
+      - name: Check source sizes against the baselines
         timeout-minutes: 5
         run: python3 -I tools/source-size-ratchet.py
 
