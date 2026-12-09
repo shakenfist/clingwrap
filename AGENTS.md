@@ -19,6 +19,7 @@ a single main module.
 | What command types exist? | [docs/command-types.md](docs/command-types.md) |
 | What does a real config look like? | [docs/examples.md](docs/examples.md) |
 | How do changes merge, how are dependencies updated, and how are releases cut? | [docs/development.md](docs/development.md) |
+| How do I report a security problem? | [SECURITY.md](SECURITY.md) |
 
 New user-visible documentation belongs in `docs/`; this file and
 `ARCHITECTURE.md` are a summary and an index into it.

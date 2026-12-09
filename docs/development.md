@@ -116,10 +116,11 @@ over 15 lines is oversize.
 
 So the comment pass reads configuration and workflows that the length
 pass does not, and in this repository that is nearly all of what it
-finds: the eight entries in `tools/comment-block-baseline` are the
-workflows under `.github/` and the two shell scripts in `tools/`,
-whose comments carry the reasoning for CI decisions that a diff cannot
-explain. Each entry is two numbers, the total length of the file's
+finds: the eight entries in `tools/comment-block-baseline` are six of
+the workflows under `.github/` and two of the shell scripts in
+`tools/`, whose comments carry the reasoning for CI decisions that a
+diff cannot explain. The other files have no block over the threshold,
+so they have no entry. Each entry is two numbers, the total length of the file's
 oversize blocks and the length of its longest, and either rising past
 its entry fails, so one block cannot grow by another paying for it.
 

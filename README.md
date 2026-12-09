@@ -27,7 +27,9 @@ This project uses automated CI via GitHub Actions:
 - **Dependency updates** via Renovate, run fleet-wide from
   shakenfist/development rather than from a workflow here
 - **CodeQL** security scanning, plus a gitleaks scan of the whole git
-  history for leaked credentials
+  history for leaked credentials. Report a vulnerability privately, as
+  [SECURITY.md](https://github.com/shakenfist/clingwrap/blob/develop/SECURITY.md)
+  describes, not in a public issue
 - **Pre-commit hooks** with actionlint, shellcheck and skillsaw
 
 See [AGENTS.md](https://github.com/shakenfist/clingwrap/blob/develop/AGENTS.md) for AI agent guidance and
