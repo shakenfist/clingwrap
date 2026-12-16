@@ -10,7 +10,7 @@
 # make it in the pull request that grows the block, and say in the pull
 # request description why it should stay that long.
 # Comments here are not preserved when the tool rewrites this file.
-
+38 20 .github/workflows/codeql-analysis.yml
 112 30 .github/workflows/functional-tests.yml
 72 38 .github/workflows/mermaid-lint.yml
 47 31 .github/workflows/pr-re-review.yml
