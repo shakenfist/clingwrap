@@ -27,6 +27,7 @@ dependencies = [
 [project.urls]
 "Homepage" = "https://shakenfist.com"
 "Bug Tracker" = "https://github.com/shakenfist/clingwrap/issues"
+"Commercial support" = "https://mach33labs.com/work-with-us/"
 
 [project.scripts]
 clingwrap = "clingwrap.main:cli"
