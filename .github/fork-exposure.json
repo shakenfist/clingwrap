@@ -1,0 +1,38 @@
+{
+  "codeql-analysis.yml:check_paths": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "Its only step is a pinned dorny/paths-filter, which reads the pull request's changed-file list from the API. There is no checkout step, so no branch content is written to the runner."
+  },
+  "codeql-analysis.yml:analyze": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out the tree and runs github/codeql-action's autobuild over it, which executes the branch's own build on the shared static pool. The job carries a same-repository guard, so a fork's pull request skips it and the push after merge is what scans the change."
+  },
+  "functional-tests.yml:check_paths": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out the tree and runs a pinned dorny/paths-filter over the diff, then echoes the verdict. Nothing from the tree executes and the job reads no secrets, but the checkout deliberately keeps the job token in .git/config so paths-filter can fetch the merge queue's base_sha, and the job runs on the shared static pool: the exposure is a contents: read token beside the branch's tree, not execution of it."
+  },
+  "functional-tests.yml:sanity_checks": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out with full history and runs tools/source-size-ratchet.py, `tox -eflake8`, `tox -epy3` and a `uv pip install -r pyproject.toml`, all from the checkout: the branch's tox.ini picks the dependencies and commands, its tests execute, and the ratchet is its own script. The runner is an ephemeral virtual machine with a read-only token, and approval is what stands in front of it."
+  },
+  "functional-tests.yml:can-enqueue": {
+    "exposure": "NO_CHECKOUT",
+    "reason": "A jq expression over toJSON(needs) and a test of its result. No checkout step, so no branch content reaches the static pool."
+  },
+  "functional-tests.yml:automated_reviewer": {
+    "exposure": "ELSEWHERE",
+    "reason": "Calls shakenfist/actions' pr-auto-review.yml@main and has no steps of its own; that callee is guarded on the head being this repository and lives in a file a pull request here cannot edit. The reading holds only while no caller passes allow_external: true to it."
+  },
+  "mermaid-lint.yml:mermaid-lint": {
+    "exposure": "READS_PR_CODE",
+    "reason": "Checks out with persist-credentials: false and lints the tracked markdown with shakenfist/actions/mermaid-lint@main, so the checker comes from another repository rather than from the tree and the diagrams are read as data. The branch does choose what the linter skips, through tools/mermaid-lint-exclude. The job carries a same-repository guard as defence in depth."
+  },
+  "supply-chain.yml:gitleaks": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out with full history, apt-installs gitleaks and runs tools/gitleaks-scan.sh from the checkout, so the branch supplies the driver script and with it whether the scan honours a .gitleaksignore or an inline `gitleaks:allow` it adds. The script refuses to run when such a file exists, but that refusal is in the same script the branch controls."
+  },
+  "supply-chain.yml:agent-context": {
+    "exposure": "RUNS_PR_CODE",
+    "reason": "Checks out, installs pre-commit into a venv and runs `pre-commit run skillsaw --all-files`, so the branch's .pre-commit-config.yaml chooses the hook's repository, rev and entry -- a `repo: local`, `language: system` entry is a shell command -- and pre-commit builds that environment from it."
+  }
+}
