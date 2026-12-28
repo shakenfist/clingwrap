@@ -15,7 +15,11 @@
 72 38 .github/workflows/mermaid-lint.yml
 47 31 .github/workflows/pr-re-review.yml
 18 18 .github/workflows/pr-retest.yml
+37 21 .github/workflows/prune-reviews.yml
 25 25 .github/workflows/release.yml
 57 31 .github/workflows/supply-chain.yml
+67 67 .vscode/review-scope.toml
+70 39 tools/ci-prune-reviews.sh
 93 41 tools/gitleaks-scan.sh
 29 29 tools/mermaid-lint.sh
+35 35 tools/review-tracking.sh

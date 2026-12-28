@@ -19,6 +19,7 @@ a single main module.
 | What command types exist? | [docs/command-types.md](docs/command-types.md) |
 | What does a real config look like? | [docs/examples.md](docs/examples.md) |
 | How do changes merge, how are dependencies updated, and how are releases cut? | [docs/development.md](docs/development.md) |
+| Which files has a human actually read? | [REVIEWS.md](REVIEWS.md), and "Review tracking" in [docs/development.md](docs/development.md) |
 | How do I report a security problem? | [SECURITY.md](SECURITY.md) |
 
 New user-visible documentation belongs in `docs/`; this file and
@@ -107,6 +108,9 @@ The project uses GitHub Actions for CI:
 - `release.yml` - Automated PyPI releases with Sigstore signing
 - `export-repo-config.yml` - Daily repo configuration export
 - `codeql-analysis.yml` - GitHub CodeQL security scanning
+- `prune-reviews.yml` - Expires human review marks whose file has changed and
+  imports shakenfist/development's reviews of the template copies here, then
+  commits both back to `develop`
 
 Dependency updates are the exception: Renovate runs this repository from
 a fleet runner in shakenfist/development, not from a workflow here. Do
@@ -129,6 +133,19 @@ In PR comments, authorized users can use:
 
 - `@shakenfist-bot please re-review` - Trigger another automated review
 - `@shakenfist-bot please retest` - Re-run functional tests
+
+### Generated files not to edit by hand
+
+- `REVIEWS.md` and `.vscode/*.weaudit*` - human review marks, written by
+  `tools/review-tracking.sh` and by `prune-reviews.yml`.
+- `.github/exported-config/` - written by the daily `export-repo-config.yml`
+  run from the live GitHub settings. Change a setting in GitHub and let the
+  export follow.
+- `.vscode/review-scope.toml` is the exception: it is hand-written policy
+  deciding which files get reviewed at all, so a change to it needs the same
+  review as a change to code, and `functional-tests.yml`'s path filter
+  deliberately does not skip it. See "Review tracking" in
+  [docs/development.md](docs/development.md).
 
 ### Pre-commit Hooks
 
