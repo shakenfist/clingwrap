@@ -57,6 +57,66 @@ through `sanity_checks`.
 A dispatched run has no diff to filter, so `check_paths` defaults its
 verdict to `true` and the lane runs.
 
+### Fork pull requests
+
+Every lane this repository runs on a pull request runs on the
+project's self-hosted runners; there is no GitHub-hosted pool here to
+fall back on. What holds a fork's pull request is therefore not
+anything in the workflow files but a repository setting: the Actions
+contributor-approval policy is `all_external_contributors`, not the
+default of first-time contributors only. Every run from somebody
+without write access to this repository is created and then held at
+`action_required` until a maintainer releases it, on every push rather
+than once per contributor, so a contributor whose first pull request
+was merged does not thereby clear the gate for the next one.
+
+Read that as the cost it is. Releasing a held run is a maintainer
+deciding to execute that contributor's code -- `tox.ini`, the
+pre-commit configuration, anything under `tools/` -- on runners that
+hold the key reaching the rest of the CI estate. Review the diff
+before releasing it, and read changes under `.github/` and `tools/`
+most closely.
+
+Three jobs run a fork's own code once released: `sanity_checks` runs
+its `tox.ini`, `supply-chain.yml`'s `agent-context` job runs its
+`.pre-commit-config.yaml`, which chooses the repository, rev and entry
+that execute, and that workflow's `gitleaks` job runs
+`tools/gitleaks-scan.sh` from the checkout, which is where the refusal
+to run against a branch-supplied `.gitleaksignore` also lives. None of
+them carries a same-repository guard, and under this posture none
+needs one: the gate stands in front of all of the jobs rather than
+inside each of them. Two jobs do carry a guard anyway -- `codeql-analysis.yml`'s
+`analyze` and `mermaid-lint.yml`'s `mermaid-lint` -- and each says in
+the workflow why it is worth having as defence in depth. A guard is
+not what a new job here has to meet; what it must not do is assume one
+and rely on it.
+
+Confirm the setting rather than assuming it:
+
+```bash
+gh api repos/shakenfist/clingwrap/actions/permissions/fork-pr-contributor-approval
+```
+
+It must report `all_external_contributors`; it was set to that on both
+the repository and the `shakenfist` organization as of November 2026.
+Reading it needs a credential with administrative access, which is why
+no CI job can check it. If it is ever relaxed to
+`first_time_contributors`, those three jobs need a same-repository
+guard before anything else here is trusted. The
+approval gate also stops at the merge queue, which is a separate
+exposure described under [Merging](#merging).
+
+`.github/fork-posture.json` records this posture as `approval` for the
+fleet consistency audit, and points at this section; the
+[audit spec](https://github.com/shakenfist/development/blob/main/docs/audits/fork-guards.md)
+is the full statement of what each posture requires. Beside it,
+`.github/fork-exposure.json` says of each of those jobs what it does
+with the pull request's code -- whether it executes it, reads it as
+data, or never checks it out -- which is what the approval screen
+itself does not tell a maintainer. A new job on a runner a pull
+request can reach needs an entry there, and the entry is a sentence
+about what the job does rather than a verdict on whether it is safe.
+
 ### Source file size
 
 Every tracked source file longer than 1,500 lines is listed in
@@ -308,32 +368,15 @@ job on a `vm` runner also belongs behind `check_paths`; one that reads
 the repository's prose -- a content scanner, a documentation check --
 belongs in `supply-chain.yml` instead, where nothing filters it.
 
-Several jobs run a fork's own configuration on the self-hosted pool:
-`sanity_checks` runs its `tox.ini`, and `supply-chain.yml`'s
-`agent-context` job runs its `.pre-commit-config.yaml`, which chooses
-the repository, rev and entry that execute. Those jobs carry no
-same-repository guard, and the comments in both files say so. What
-makes that acceptable is not anything in the workflow files -- it is
-a repository setting, that a maintainer must approve a workflow run on
-every outside contributor's pull request, not merely a first-time
-one. Confirm it rather than assuming it:
-
-```bash
-gh api repos/shakenfist/clingwrap/actions/permissions/fork-pr-contributor-approval
-```
-
-It must report `all_external_contributors`; it was set to that on both
-the repository and the `shakenfist` organization as of November 2026.
-If it is ever relaxed to `first_time_contributors`, those two jobs
-need a same-repository guard before anything else here is trusted.
-
-Enqueueing a fork's pull request is also the point at which its code
-first runs unreviewed by GitHub's approval setting, which does not
-apply to merge queue runs. A queued commit runs all of its own code --
-workflows, `tools/` scripts, `tox.ini` and packaging -- on the
-project's self-hosted runners. Review the whole diff with that in mind
-before enqueueing it, and read changes under `.github/` and `tools/`
-most closely.
+Enqueueing a fork's pull request is the point at which its code runs
+unreviewed by GitHub's approval setting, which does not apply to merge
+queue runs: the gate described under
+[Fork pull requests](#fork-pull-requests) covers the pull request's
+own runs and nothing the queue starts. A queued commit runs all of its
+own code -- workflows, `tools/` scripts, `tox.ini` and packaging -- on
+the project's self-hosted runners. Review the whole diff with that in
+mind before enqueueing it, and read changes under `.github/` and
+`tools/` most closely.
 
 ## Releasing
 
