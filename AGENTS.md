@@ -138,11 +138,11 @@ Run `pre-commit run --all-files` before committing. Hooks include:
 - `actionlint` - GitHub Actions workflow linting
 - `shellcheck` - Shell script linting
 - `source-size-ratchet` - Fails when a source file over 1,500 lines grows past
-  its entry in `tools/source-size-baseline`, or when a file's comment blocks
+  its entry plus 5% headroom in `tools/source-size-baseline`, or when a file's comment blocks
   over 15 lines grow past its entry in `tools/comment-block-baseline`, or when
   either crosses its threshold with no entry (also run in CI). The comment
   pass reads workflows, shell and other configuration that the length pass
-  does not. Growing either means raising the entry by hand in the same change,
+  does not. Taking either past its ceiling (the comment pass has no headroom) means raising the entry by hand in the same change,
   and saying in the pull request description why it should grow rather than
   split. Never edit `tools/source-size-ratchet.py`: it is a byte-for-byte copy
   of a shakenfist/development template, changed there and re-synced. See

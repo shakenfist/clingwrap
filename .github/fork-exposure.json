@@ -9,7 +9,7 @@
   },
   "functional-tests.yml:check_paths": {
     "exposure": "READS_PR_CODE",
-    "reason": "Checks out the tree and runs a pinned dorny/paths-filter over the diff, then echoes the verdict. Nothing from the tree executes and the job reads no secrets."
+    "reason": "Checks out the tree and runs a pinned dorny/paths-filter over the diff, then echoes the verdict. Nothing from the tree executes and the job reads no secrets, but the checkout deliberately keeps the job token in .git/config so paths-filter can fetch the merge queue's base_sha, and the job runs on the shared static pool: the exposure is a contents: read token beside the branch's tree, not execution of it."
   },
   "functional-tests.yml:sanity_checks": {
     "exposure": "RUNS_PR_CODE",

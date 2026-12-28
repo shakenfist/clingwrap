@@ -85,9 +85,11 @@ that execute, and that workflow's `gitleaks` job runs
 to run against a branch-supplied `.gitleaksignore` also lives. None of
 them carries a same-repository guard, and under this posture none
 needs one: the gate stands in front of all of the jobs rather than
-inside each of them. Two jobs do carry a guard anyway -- `codeql-analysis.yml`'s
-`analyze` and `mermaid-lint.yml`'s `mermaid-lint` -- and each says in
-the workflow why it is worth having as defence in depth. A guard is
+inside each of them. Two jobs do carry a guard anyway. `mermaid-lint.yml`'s `mermaid-lint`
+has it as defence in depth behind the approval gate. `codeql-analysis.yml`'s
+`analyze` has it for a firmer reason: autobuild would run a fork's build on
+the shared static pool, which is not ephemeral like the virtual machines the
+other jobs use. Each says so in the workflow. A guard is
 not what a new job here has to meet; what it must not do is assume one
 and rely on it.
 
@@ -113,8 +115,11 @@ is the full statement of what each posture requires. Beside it,
 `.github/fork-exposure.json` says of each of those jobs what it does
 with the pull request's code -- whether it executes it, reads it as
 data, or never checks it out -- which is what the approval screen
-itself does not tell a maintainer. A new job on a runner a pull
-request can reach needs an entry there, and the entry is a sentence
+itself does not tell a maintainer. It covers every job in a workflow triggered by
+`pull_request`; the merge-queue-only `can-merge` gate and the
+`pr-re-review.yml` reviewer, which `pr-bot-trigger` refuses to run for a fork,
+are outside it. A new job on a runner a pull request can reach needs an entry
+there, and the entry is a sentence
 about what the job does rather than a verdict on whether it is safe.
 
 ### Source file size
@@ -122,7 +127,8 @@ about what the job does rather than a verdict on whether it is safe.
 Every tracked source file longer than 1,500 lines is listed in
 `tools/source-size-baseline` with its current length, and
 `tools/source-size-ratchet.py` fails when a listed file grows past its
-entry, or when a file crosses the threshold with no entry at all. The
+entry plus 5% headroom, or when a file crosses the threshold with no
+entry at all. The
 script is a byte-for-byte copy of
 `templates/source-size-ratchet/source-size-ratchet.py` in
 shakenfist/development, so that one review of the template is a review
@@ -134,13 +140,19 @@ too long rarely got there in one pull request -- it grows a few dozen
 lines at a time, each landing reviewed on its own merits, and none of
 them is the one that made it large -- so a review scoped to a diff
 cannot see it. The baseline turns that drift into a decision. A listed
-file may stay exactly as long as it is for ever; making it longer means
+file may stay exactly as long as it is for ever. An entry is a floor
+with 5% of headroom above it, so that two pull requests growing the same
+file do not conflict over the baseline line. Growth inside the band is
+reported as a note and does not fail, which means a reviewer will not
+see it in the diff: it appears only in the `sanity_checks` log and in
+verbose pre-commit output. Taking the file past its ceiling means
 editing the baseline in the same pull request, which is a one-line diff
-a reviewer cannot scroll past.
+a reviewer cannot scroll past. The comment-block pass below takes no
+headroom and is still exact.
 
-So when a change has a good reason to grow an oversize file, raise that
-file's entry by hand to the new length and say in the pull request
-description why the file should grow rather than split. A file newly
+So when a change takes an oversize file past its ceiling and has a good
+reason to, raise that file's entry by hand to the new length and say in
+the pull request description why the file should grow rather than split. A file newly
 crossing the threshold is the same: add its line, sorted by path.
 Shrinking needs no edit at all -- an entry higher than its file is not
 a failure -- and `python3 -I tools/source-size-ratchet.py --update`
