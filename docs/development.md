@@ -306,7 +306,8 @@ says which files a reviewer is expected to read and gives a reason for
 every exclusion. A pull request that narrows it therefore gets the full
 CI treatment, unlike one that only moves review marks around --
 `functional-tests.yml`'s `check_paths` filter drops `REVIEWS.md` and
-the `.vscode/*.weaudit*` state, and deliberately not the scope config.
+the two weAudit state files (`.vscode/*.weaudit` and
+`.vscode/*.weaudit-shas.json`), and deliberately not the scope config.
 
 A review mark is a signed commit binding the reviewer, the date and the
 reviewed file's blob SHA, so a file that changes afterwards loses its
