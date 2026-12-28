@@ -132,3 +132,8 @@ dmypy.json
 
 # setuptools_scm writes this at build time
 clingwrap/_version.py
+
+# weAudit's per-session log of which files were opened. Nothing reads it,
+# it is not attestation, and it churns every review session -- so it is
+# ignored while the review marks and their sidecar beside it are tracked.
+.vscode/.weauditdaylog

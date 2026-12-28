@@ -355,6 +355,53 @@ instead of replacing them. The
 [audit spec](https://github.com/shakenfist/development/blob/main/docs/audits/renovate.md)
 is the full statement of both the runner and the preset.
 
+## Review tracking
+
+Every source file here is also subject to periodic whole-file human
+review -- somebody reading it start to finish, looking for the
+inconsistencies that accumulate over years of incremental change.
+Pull request review only ever sees a delta, and the consistency
+audits only ever see mechanical drift, so neither catches a function
+that no longer matches the documentation beside it.
+
+`REVIEWS.md` reports how many in-scope files currently carry a review.
+It is generated: run `./tools/review-tracking.sh regen` rather than
+editing it, and the same wrapper's `status` and `next` subcommands say
+what is stale and what to read next. The wrapper needs a local clone of
+shakenfist/development, which it finds through
+`$SHAKENFIST_DEVELOPMENT`, a sibling `../development`, or
+`~/src/shakenfist/development`.
+
+What is in scope is `.vscode/review-scope.toml`, and that file is the
+one piece of this machinery that is a decision rather than a copy: it
+says which files a reviewer is expected to read and gives a reason for
+every exclusion. A pull request that narrows it therefore gets the full
+CI treatment, unlike one that only moves review marks around --
+`functional-tests.yml`'s `check_paths` filter drops `REVIEWS.md` and
+the two weAudit state files (`.vscode/*.weaudit` and
+`.vscode/*.weaudit-shas.json`), and deliberately not the scope config.
+
+A review mark is a signed commit binding the reviewer, the date and the
+reviewed file's blob SHA, so a file that changes afterwards loses its
+mark automatically. `prune-reviews.yml` does that pruning on every push
+to `develop` and once a day, and in the same run imports
+shakenfist/development's own reviews of the template files copied from
+there -- `tools/source-size-ratchet.py` and the workflows taken
+verbatim from that repository are read once there rather than again in
+each of the dozen repositories carrying an identical copy. That is why
+those copies must stay byte-identical: a copy that drifts is this
+repository's own file again, and nobody has read it.
+
+The workflow and the two scripts under `tools/` are byte-for-byte
+copies of
+[`templates/review-tracking`](https://github.com/shakenfist/development/tree/main/templates/review-tracking);
+change them there and re-sync. The design, the adoption steps and the
+GitHub-side configuration the workflow needs -- the `review-marks`
+environment and, because `develop`'s ruleset requires a pull request,
+the `shakenfist-review-marks` App and its bypass -- are in
+shakenfist/development's
+[code review tracking](https://github.com/shakenfist/development/blob/main/docs/code-review-tracking.md).
+
 ## Merging
 
 Pull requests merge through a merge queue on `develop`, not with the

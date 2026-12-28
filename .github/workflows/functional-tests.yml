@@ -115,13 +115,17 @@ jobs:
           # behaviour is the action's, not picomatch's default. Checked
           # against the v4 tag rather than main.
           #
-          # REVIEWS.md is excluded although this repository does not
-          # carry one yet, so that the exclusion is in force from the
-          # first commit of one rather than being remembered then.
+          # The review state -- REVIEWS.md and the weAudit files -- is
+          # excluded: a review session changes what a human attested
+          # to, not what any lane here measures. review-scope.toml is
+          # not, deliberately -- it decides which files are reviewed
+          # at all, so narrowing it needs lint and the reviewer.
           filters: |
             code:
               - '**'
               - '!REVIEWS.md'
+              - '!.vscode/*.weaudit'
+              - '!.vscode/*.weaudit-shas.json'
               - '!docs/**'
       # Make the verdict visible in the log rather than inferred from
       # which downstream jobs skipped.
