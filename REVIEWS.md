@@ -17,12 +17,12 @@ for how this works, including how to verify the attestations.
 
 | File | Reviewer | Date | Blob SHA | Source |
 |------|----------|------|----------|--------|
-| .github/workflows/codeql-analysis.yml | mikal | 2026-12-01 | d47d989db0b6 | development@db0cfcb0cbdb |
+| .github/workflows/codeql-analysis.yml | mikal | 2027-01-01 | f7c4cae041ca | development@2c645310c444 |
 | .github/workflows/export-repo-config.yml | mikal | 2026-09-27 | b9b3936053b8 | development@149c6f72446e |
 | .github/workflows/mermaid-lint.yml | mikal | 2026-12-02 | b03b52d15c54 | development@7857c18ca5b7 |
 | .github/workflows/pr-re-review.yml | mikal | 2026-11-16 | 0f38d90143c9 | development@28ebac12ef1a |
 | .github/workflows/pr-retest.yml | mikal | 2026-10-20 | 189610eb241b | development@97f5904b313d |
-| .github/workflows/prune-reviews.yml | mikal | 2026-11-25 | e26503ce741b | development@ba5b12a0ff28 |
+| .github/workflows/prune-reviews.yml | mikal | 2027-01-01 | 3b39f6a432bc | development@2c645310c444 |
 | tools/ci-prune-reviews.sh | mikal | 2026-11-01 | 3c00a9489c0b | development@d8055a5e1696 |
 | tools/mermaid-lint.sh | mikal | 2026-12-02 | 7b989e8578bf | development@7857c18ca5b7 |
 | tools/review-tracking.sh | mikal | 2026-10-28 | fcadd30b9cea | development@94b8a1385ce1 |
