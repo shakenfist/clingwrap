@@ -88,6 +88,11 @@ class DirectoryJob(Job):
         skipped = 0
 
         for root, _, files in os.walk(self.source):
+            relative = os.path.relpath(root, self.source)
+            destination = self.destination
+            if relative != os.curdir:
+                destination = os.path.join(destination, relative)
+
             for file in files:
                 filepath = os.path.join(root, file)
                 if exclude_re and exclude_re.search(filepath):
@@ -98,7 +103,7 @@ class DirectoryJob(Job):
                     'type': 'file',
                     'name': jobname,
                     'source': filepath,
-                    'destination': os.path.join(self.destination, root, file)
+                    'destination': os.path.join(destination, file)
                 }
                 self.log(f'Yielding job {j}')
                 yield j
