@@ -92,6 +92,8 @@ Recursively processes a directory:
 - Walks directory tree with `os.walk()`
 - Yields FileJob dictionaries for each file
 - Supports exclusion patterns via regex
+- Skips symlinked files resolving outside the directory and does not
+  descend symlinked directories (see `docs/command-types.md`)
 - Processing is depth-first for memory efficiency
 
 #### ShellJob
