@@ -137,3 +137,9 @@ clingwrap/_version.py
 # it is not attestation, and it churns every review session -- so it is
 # ignored while the review marks and their sidecar beside it are tracked.
 .vscode/.weauditdaylog
+
+# Local-only external-PR review state (MERGE-TEMPLATE.md Step 0). The file
+# holds candid notes on a named contributor, so this entry, not convention,
+# is what keeps it out of a public repository. Unanchored, so it matches
+# wherever the review worktree sits.
+REVIEW-STATE.md
