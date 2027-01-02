@@ -57,15 +57,16 @@ of debugging output. The commands are specified in a simple YAML format, where
 a configuration file looks like this:
 
 ```
---
-commands:
-  - name: Kernel version and architecture
-    destination: _commands/uname
-    shell: uname -a
+---
+- name: Kernel version and architecture
+  type: shell
+  command: uname -a
+  destination: _commands/uname
 
-  - name: Installed system OS packages and versions
-    destination: _commands/dpkg
-    shell: dpkg -l
+- name: Installed system OS packages and versions
+  type: shell
+  command: dpkg -l
+  destination: _commands/dpkg
 ```
 
 Possible commands are:
@@ -73,28 +74,31 @@ Possible commands are:
 *file commands*: which record the contents of a file. For example:
 
 ```
-  - name: syslog
-    destination: var/log/syslog
-    file: /var/log/syslog
+- name: syslog
+  type: file
+  source: /var/log/syslog
+  destination: var/log/syslog
 ```
 
 *directory commands*: which record all files in a given directory hierarchy, with a
 possible simple exclusion regexp. For example:
 
 ```
-  - name: Shaken Fist instances
-    destination: /srv/shakenfist/instances
-    directory: /srv/shakenfist/instances
-    exclude: "hd[ac-z]"
+- name: Shaken Fist instances
+  type: directory
+  source: /srv/shakenfist/instances
+  destination: srv/shakenfist/instances
+  exclude: "hd[ac-z]"
 ```
 
 *shell commands*: which take a command line or script and execute them in a shell. A
 valid configuration is:
 
 ```
-  - name: Kernel version and architecture
-    destination: _commands/uname
-    shell: uname -a
+- name: Kernel version and architecture
+  type: shell
+  command: uname -a
+  destination: _commands/uname
 ```
 
 *shell_emitter commands*: which run a shell script which emits further commands to
@@ -102,22 +106,26 @@ execute. This is useful for finding objects and then storing information about t
 A valid example is:
 
 ```
-  - name: Network namespaces
-    shell_emitter: |
-      for item in `find /var/run/netns -type f | sed 's/.*\///'`
-      do
-        echo "commands:
-      - name: Network interfaces (namespace $item)
-        destination: _commands/netns-$item/ip-link
-        shell: ip netns exec $item ip link
+- name: Network namespaces
+  type: shell_emitter
+  command: |
+    for item in `find /var/run/netns -type f | sed 's/.*\///'`
+    do
+      echo "
+    - name: Network interfaces (namespace $item)
+      type: shell
+      command: ip netns exec $item ip link
+      destination: _commands/netns-$item/ip-link
 
-      - name: Network addresses (namespace $item)
-        destination: _commands/netns-$item/ip-link
-        shell: ip netns exec $item ip addr
+    - name: Network addresses (namespace $item)
+      type: shell
+      command: ip netns exec $item ip addr
+      destination: _commands/netns-$item/ip-addr
 
-      - name: Network routes (namespace $item)
-        destination: _commands/netns-$item/ip-link
-        shell: ip netns exec $item ip route
-      "
-      done
+    - name: Network routes (namespace $item)
+      type: shell
+      command: ip netns exec $item ip route
+      destination: _commands/netns-$item/ip-route
+    "
+    done
 ```

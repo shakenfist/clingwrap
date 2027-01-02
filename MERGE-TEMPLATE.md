@@ -7,7 +7,7 @@ explore the Clingwrap codebase thoroughly. Read relevant source files,
 understand existing patterns (the `Job` base class in
 `clingwrap/main.py` and the four job types that derive from it --
 `FileJob`, `DirectoryJob`, `ShellJob` and `ShellEmitterJob` -- and how
-`JOB_MAP` and `rehydrate_job()` turn a configuration entry into one of
+`JOB_MAP` and `validate_job()` turn a configuration entry into one of
 them; the depth-first queue in `gather()` that keeps memory bounded;
 how `read_target_configuration()` resolves a `--target` to either a
 path or a built-in example; and how the bundle is written as it is
@@ -576,9 +576,10 @@ Check for:
 - **`ShellEmitterJob` in particular.** It parses the *stdout* of a
   command as YAML and turns the result into further jobs. Anything that
   can influence that output chooses what clingwrap runs next. Is the
-  loader still `yaml.SafeLoader`? Is the parsed structure validated
-  before `rehydrate_job()` is handed it, or does an unknown `type`
-  reach `JOB_MAP.get()` and fail as a `None` call? Does a job it emits
+  loader still `yaml.SafeLoader`? Is the parsed structure checked by
+  `validate_configuration()` before the output file is created, and is a
+  job a `shell_emitter` yields checked by `validate_job()` in
+  `process_job()`? Does a job it emits
   inherit a destination it should not?
 - **Archive member names.** Every writer joins a destination onto a
   base: `FileJob` writes what the configuration names, and

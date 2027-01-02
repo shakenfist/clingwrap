@@ -13,6 +13,12 @@ from oslo_concurrency import processutils
 
 
 class Job:
+    # Fields a job of this class cannot run without. Checked by
+    # validate_job() before construction rather than in __init__, so that
+    # one malformed job can be reported and skipped instead of ending the
+    # whole collection.
+    REQUIRED = ('name', 'type')
+
     def __init__(self, **kwargs):
         self.id = random.randint(0, 100000)
         self.name = kwargs['name']
@@ -40,6 +46,8 @@ class Job:
 
 
 class FileJob(Job):
+    REQUIRED = Job.REQUIRED + ('destination', 'source')
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.source = kwargs['source']
@@ -73,6 +81,8 @@ class FileJob(Job):
 
 
 class DirectoryJob(Job):
+    REQUIRED = Job.REQUIRED + ('destination', 'source')
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.source = kwargs['source']
@@ -113,6 +123,8 @@ class DirectoryJob(Job):
 
 
 class ShellJob(Job):
+    REQUIRED = Job.REQUIRED + ('destination', 'command')
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.command = kwargs['command']
@@ -142,6 +154,10 @@ class ShellJob(Job):
 
 
 class ShellEmitterJob(Job):
+    # No destination: this job writes nothing itself, it only yields
+    # further jobs.
+    REQUIRED = Job.REQUIRED + ('command',)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.command = kwargs['command']
@@ -181,8 +197,63 @@ JOB_MAP = {
 }
 
 
-def rehydrate_job(**kwargs):
-    return JOB_MAP.get(kwargs['type']['class'])(**kwargs)
+def validate_job(kwargs):
+    """Return the reasons a job definition cannot be run, if any.
+
+    An empty list means it is sound. Jobs reach process_job() from two
+    places -- the configuration file, and the stdout of a shell_emitter
+    job -- so this cannot live in the configuration parser alone.
+    """
+    if not isinstance(kwargs, dict):
+        return [f'job is a {type(kwargs).__name__}, expected a mapping']
+
+    job_type = kwargs.get('type')
+    if job_type is None:
+        return ['job has no type']
+
+    # Checked before the lookup below, which raises TypeError on anything
+    # unhashable. A type written as a mapping is the likely way in.
+    if not isinstance(job_type, str):
+        return [f'job type is a {type(job_type).__name__}, '
+                'expected a string']
+
+    job_class = JOB_MAP.get(job_type)
+    if job_class is None:
+        return [f'job has unknown type "{job_type}", expected one of '
+                f'{", ".join(sorted(JOB_MAP))}']
+
+    # An explicit null counts as absent: a destination of None reached
+    # os.path.join() and failed there, several directories into the walk.
+    return [f'{job_type} job has no {field}'
+            for field in job_class.REQUIRED if kwargs.get(field) is None]
+
+
+def validate_configuration(queued):
+    """Return every reason a parsed configuration cannot be collected.
+
+    Problems are gathered rather than raised one at a time, and gather()
+    reports them before it opens the output file, because a support
+    bundle is usually collected once, under time pressure, by somebody
+    who cannot easily iterate.
+    """
+    if queued is None:
+        return ['the configuration is empty']
+
+    if not isinstance(queued, list):
+        return [f'the configuration is a {type(queued).__name__}, '
+                'expected a list of jobs']
+
+    if not queued:
+        return ['the configuration has no jobs']
+
+    problems = []
+    for index, kwargs in enumerate(queued):
+        label = f'job {index + 1}'
+        if isinstance(kwargs, dict) and kwargs.get('name'):
+            label += f' ("{kwargs["name"]}")'
+        problems += [f'{label}: {problem}' for problem in validate_job(kwargs)]
+
+    return problems
 
 
 class TargetError(Exception):
@@ -312,6 +383,16 @@ def gather(ctx, target=None, output=None):
     # Parse commands
     queued = yaml.load(cmds, Loader=yaml.SafeLoader)
 
+    # Refuse a configuration we cannot collect before creating the output
+    # file, so that a typo does not produce a bundle which looks complete
+    # and is quietly missing a job.
+    problems = validate_configuration(queued)
+    if problems:
+        print('This configuration cannot be collected:')
+        for problem in problems:
+            print(f'    {problem}')
+        sys.exit(1)
+
     # Read and execute commands
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as zipped:
         with tempfile.TemporaryDirectory(dir='/tmp', prefix='clingwrap') as td:
@@ -342,20 +423,40 @@ def gather(ctx, target=None, output=None):
                     """
                     log_write(None, None, f'Considering job {kwargs}')
 
+                    # A shell_emitter job yields whatever its command
+                    # printed, so jobs still arrive here unvalidated even
+                    # though gather() checked the configuration.
+                    problems = validate_job(kwargs)
+                    if problems:
+                        for problem in problems:
+                            log_write(None, None, f'Skipping job: {problem}')
+                        return
+
                     kwargs['log'] = log
                     kwargs['zipped'] = zipped
-                    job = JOB_MAP.get(kwargs['type'])(**kwargs)
 
+                    # Construction is inside the try because it can fail --
+                    # on a source the job's __init__ requires, or on a field
+                    # of the wrong type -- and an exception escaping here
+                    # would abandon the whole bundle over one bad job.
+                    job = None
                     try:
+                        job = JOB_MAP[kwargs['type']](**kwargs)
                         for newjob in job.execute():
                             # Process yielded jobs immediately instead of
                             # accumulating them in a queue
                             process_job(newjob)
                     except Exception as e:
-                        log_write(
-                            kwargs['type'],
-                            job.id,
-                            f'Exception while executing job: {e}')
+                        if job is not None:
+                            log_write(
+                                kwargs['type'],
+                                job.id,
+                                f'Exception while executing job: {e}')
+                        else:
+                            log_write(
+                                None, None,
+                                f'Exception while creating {kwargs["type"]} '
+                                f'job: {e}')
 
                 for job_kwargs in queued:
                     process_job(job_kwargs)
