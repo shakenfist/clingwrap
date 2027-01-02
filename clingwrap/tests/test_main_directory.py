@@ -114,6 +114,22 @@ class DirectorySymlinkTestCase(testtools.TestCase):
                     ['etc/site.conf', 'etc/sites-enabled/site.conf'],
                     archive.namelist())
 
+    def test_sibling_sharing_a_name_prefix_is_outside_source(self):
+        # commonpath compares whole components; a string prefix test
+        # would treat source-extra as inside source.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp).resolve() / 'source'
+            source.mkdir()
+            extra = Path(tmp).resolve() / 'source-extra'
+            extra.mkdir()
+            (extra / 'secret.conf').write_bytes(b'PRIVATE')
+            os.symlink(extra / 'secret.conf', source / 'leak.conf')
+
+            archive, log = self._archive(source)
+            with archive:
+                self.assertEqual([], archive.namelist())
+            self.assertIn('Skipped symlink', log)
+
     def test_symlinked_directory_is_not_descended_but_is_logged(self):
         with tempfile.TemporaryDirectory() as tmp:
             outside = Path(tmp).resolve() / 'outside'
@@ -129,3 +145,4 @@ class DirectorySymlinkTestCase(testtools.TestCase):
             with archive:
                 self.assertEqual(['etc/real.conf'], archive.namelist())
             self.assertIn('Not descending symlinked directory', log)
+            self.assertIn(f'-> {outside}', log)

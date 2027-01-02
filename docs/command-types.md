@@ -77,6 +77,8 @@ Recursively copy all files in a directory hierarchy.
 - Walks the directory tree recursively
 - Creates a file job for each file found
 - Files matching the `exclude` pattern are skipped
+- Symlinked files resolving outside `source` are skipped, and symlinked
+  directories are not descended (see [Symlinks](#symlinks))
 - Processes files depth-first for memory efficiency
 
 ### Exclude Pattern
