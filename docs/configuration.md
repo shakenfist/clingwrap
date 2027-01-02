@@ -156,6 +156,23 @@ skipped, and the rest of the collection continues. The same applies to a job
 which fails while it is being set up. Search the log for `Skipping job:` to
 see what was left out.
 
+## Colliding Destinations
+
+Two jobs can be configured onto the same destination, either by giving two
+`directory` jobs the same `destination` or by pointing two `shell` jobs at
+the same `_commands/` name. Clingwrap stores every copy: the first takes the
+name as configured, and each later one gets a numeric suffix.
+
+```
+etc/shared.conf
+etc/shared.conf.1
+```
+
+The rename is recorded in `clingwrap.log`, naming both the destination asked
+for and the name it was stored under. Nothing is lost, but the layout is
+probably not what was intended, so a suffix in a bundle is worth treating as
+a configuration error to fix.
+
 ## Best Practices
 
 ### Organizing Commands

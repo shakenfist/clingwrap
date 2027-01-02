@@ -12,6 +12,50 @@ import zipfile
 from oslo_concurrency import processutils
 
 
+class BundleWriter:
+    """A ZipFile which never stores two members under one name.
+
+    zipfile writes a duplicate entry happily, warns about it on stderr --
+    which is not where clingwrap.log goes -- and leaves whoever extracts
+    the archive with whichever of the two they reach last. A support
+    bundle that has quietly dropped a file is the worst thing this tool
+    can do, so a repeated name gets a suffix and a log line.
+
+    write() and writestr() take the arguments ZipFile's do, so a job
+    cannot tell the difference. They report the name they stored rather
+    than the one they were given.
+    """
+
+    def __init__(self, zipped, log):
+        self._zipped = zipped
+        self._log = log
+        self._names = set()
+
+    def _reserve(self, destination):
+        name = destination
+        suffix = 0
+        while name in self._names:
+            suffix += 1
+            name = f'{destination}.{suffix}'
+
+        self._names.add(name)
+        if name != destination:
+            self._log(f'Destination {destination} was already in the bundle, '
+                      f'so this copy was stored as {name}')
+
+        return name
+
+    def write(self, source, destination):
+        name = self._reserve(destination)
+        self._zipped.write(source, name)
+        return name
+
+    def writestr(self, destination, data):
+        name = self._reserve(destination)
+        self._zipped.writestr(name, data)
+        return name
+
+
 class Job:
     # Fields a job of this class cannot run without. Checked by
     # validate_job() before construction rather than in __init__, so that
@@ -478,6 +522,12 @@ def gather(ctx, target=None, output=None):
                     log.write(log_string)
                     log.flush()
 
+                # Jobs write through this rather than straight into the
+                # ZipFile, so that two of them cannot land on one member
+                # name; see BundleWriter.
+                bundle = BundleWriter(
+                    zipped, lambda message: log_write(None, None, message))
+
                 def process_job(kwargs):
                     """Process a job and any jobs it yields immediately.
 
@@ -497,7 +547,7 @@ def gather(ctx, target=None, output=None):
                         return
 
                     kwargs['log'] = log
-                    kwargs['zipped'] = zipped
+                    kwargs['zipped'] = bundle
 
                     # Construction is inside the try because it can fail --
                     # on a source the job's __init__ requires, or on a field
@@ -525,6 +575,9 @@ def gather(ctx, target=None, output=None):
                 for job_kwargs in queued:
                     process_job(job_kwargs)
 
+            # Written through the ZipFile directly: the log is closed by
+            # now, so a BundleWriter line about it could not reach the copy
+            # being stored.
             with open(log_file, encoding='utf-8') as log:
                 zipped.writestr('clingwrap.log', log.read())
 
