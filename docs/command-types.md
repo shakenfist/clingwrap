@@ -76,6 +76,10 @@ Recursively copy all files in a directory hierarchy.
 
 - Walks the directory tree recursively
 - Creates a file job for each file found
+- Each file is stored in the ZIP at `destination` followed by the file's path
+  relative to `source`, so `source: /etc/apache2` with
+  `destination: etc/apache2` stores `/etc/apache2/sites-enabled/000-default.conf`
+  as `etc/apache2/sites-enabled/000-default.conf`
 - Files matching the `exclude` pattern are skipped
 - Processes files depth-first for memory efficiency
 
