@@ -19,11 +19,19 @@ a single main module.
 | What command types exist? | [docs/command-types.md](docs/command-types.md) |
 | What does a real config look like? | [docs/examples.md](docs/examples.md) |
 | How do changes merge, how are dependencies updated, and how are releases cut? | [docs/development.md](docs/development.md) |
+| How is a pull request from a fork reviewed and merged? | [MERGE-TEMPLATE.md](MERGE-TEMPLATE.md) |
 | Which files has a human actually read? | [REVIEWS.md](REVIEWS.md), and "Review tracking" in [docs/development.md](docs/development.md) |
 | How do I report a security problem? | [SECURITY.md](SECURITY.md) |
 
 New user-visible documentation belongs in `docs/`; this file and
 `ARCHITECTURE.md` are a summary and an index into it.
+
+[MERGE-TEMPLATE.md](MERGE-TEMPLATE.md) is the process for reviewing and
+merging a pull request that came from a fork. Read it before approving
+CI on one, not after: approving a fork's run is what lets a stranger's
+code execute on the runners, and the process exists to put the reading
+in front of that click. Enqueueing is a second such click, because
+GitHub's approval setting does not cover merge queue runs.
 
 ## Key Files
 

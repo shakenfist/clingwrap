@@ -10,6 +10,7 @@
 # make it in the pull request that grows the block, and say in the pull
 # request description why it should stay that long.
 # Comments here are not preserved when the tool rewrites this file.
+
 38 20 .github/workflows/codeql-analysis.yml
 112 30 .github/workflows/functional-tests.yml
 72 38 .github/workflows/mermaid-lint.yml
@@ -21,5 +22,5 @@
 67 67 .vscode/review-scope.toml
 70 39 tools/ci-prune-reviews.sh
 93 41 tools/gitleaks-scan.sh
-29 29 tools/mermaid-lint.sh
+28 28 tools/mermaid-lint.sh
 35 35 tools/review-tracking.sh
