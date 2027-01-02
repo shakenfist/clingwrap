@@ -197,6 +197,26 @@ JOB_MAP = {
 }
 
 
+def exclude_problems(exclude):
+    """Return the reasons an exclude pattern cannot be used.
+
+    Compiled here rather than only in DirectoryJob.execute(), where
+    re.error landed in process_job()'s except clause: the directory was
+    skipped as a failed job, halfway through a collection which had
+    already started, and the operator got a bundle short a directory.
+    """
+    if not isinstance(exclude, str):
+        return [f'exclude is a {type(exclude).__name__}, expected a string']
+
+    try:
+        re.compile(exclude)
+    except re.error as e:
+        return [f'exclude pattern "{exclude}" is not a valid regular '
+                f'expression: {e}']
+
+    return []
+
+
 def destination_problems(destination):
     """Return the reasons a destination is unsafe as a ZIP member name.
 
@@ -261,6 +281,11 @@ def validate_job(kwargs):
     # os.path.join() and failed there, several directories into the walk.
     problems = [f'{job_type} job has no {field}'
                 for field in job_class.REQUIRED if kwargs.get(field) is None]
+
+    exclude = kwargs.get('exclude')
+    if exclude is not None:
+        problems += [f'{job_type} {problem}'
+                     for problem in exclude_problems(exclude)]
 
     destination = kwargs.get('destination')
     if destination is not None:

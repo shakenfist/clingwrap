@@ -73,6 +73,41 @@ class ValidateJobTestCase(testtools.TestCase):
             problems)
 
 
+class ExcludeProblemsTestCase(testtools.TestCase):
+    def test_the_shipped_patterns_compile(self):
+        self.assertEqual(
+            [], main.exclude_problems('([hsv]d[ac-z]|nvme[0-9]|sc-.*)'))
+
+    def test_a_glob_is_reported_as_a_bad_regex(self):
+        # The likeliest mistake by a long way: exclude takes a regular
+        # expression, and "*.lock" is the glob an operator reaches for.
+        problems = main.exclude_problems('*.lock')
+        self.assertEqual(1, len(problems))
+        self.assertIn('not a valid regular expression', problems[0])
+        self.assertIn('*.lock', problems[0])
+
+    def test_an_unterminated_group_is_reported(self):
+        self.assertIn('not a valid regular expression',
+                      main.exclude_problems('(unclosed')[0])
+
+    def test_an_exclude_which_is_not_a_string_is_reported(self):
+        self.assertEqual(['exclude is a int, expected a string'],
+                         main.exclude_problems(42))
+
+    def test_validate_job_names_the_job_type(self):
+        problems = main.validate_job(
+            {'name': 'x', 'type': 'directory', 'source': '/etc',
+             'destination': 'etc', 'exclude': '(bad'})
+        self.assertEqual(1, len(problems))
+        self.assertTrue(problems[0].startswith('directory exclude pattern'),
+                        problems[0])
+
+    def test_a_job_with_no_exclude_is_fine(self):
+        self.assertEqual([], main.validate_job(
+            {'name': 'x', 'type': 'directory', 'source': '/etc',
+             'destination': 'etc'}))
+
+
 class DestinationProblemsTestCase(testtools.TestCase):
     """Destinations which would not stay inside the extraction directory.
 
@@ -192,6 +227,21 @@ class GatherValidationCliTestCase(TempDirTestCase):
         self.assertFalse(
             os.path.exists(self.output),
             'gather() created an output file for a configuration it refused')
+
+    def test_a_bad_exclude_pattern_is_refused_before_collecting(self):
+        # This used to reach DirectoryJob.execute(), where re.error was
+        # caught as a failed job after the bundle was already open.
+        result = self.invoke("""\
+            ---
+            - name: logs
+              type: directory
+              source: /etc
+              destination: etc
+              exclude: "*.lock"
+            """)
+        self.assertEqual(1, result.exit_code)
+        self.assertIn('not a valid regular expression', result.output)
+        self.assertFalse(os.path.exists(self.output))
 
     def test_all_problems_are_reported_in_one_run(self):
         result = self.invoke("""\
