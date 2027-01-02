@@ -73,6 +73,63 @@ class ValidateJobTestCase(testtools.TestCase):
             problems)
 
 
+class DestinationProblemsTestCase(testtools.TestCase):
+    """Destinations which would not stay inside the extraction directory.
+
+    After #185 the destination is used verbatim as the member-name
+    prefix, so this is the only author-supplied way left to build a name
+    which escapes on extraction.
+    """
+
+    def test_a_relative_destination_is_accepted(self):
+        self.assertEqual([], main.destination_problems('etc/apache2'))
+
+    def test_an_absolute_destination_is_rejected(self):
+        problems = main.destination_problems('/etc/apache2')
+        self.assertEqual(1, len(problems))
+        self.assertIn('absolute path', problems[0])
+
+    def test_a_windows_absolute_destination_is_rejected(self):
+        # Matched directly rather than through os.path, because the
+        # machine which extracts the bundle need not be the one which
+        # collected it.
+        self.assertIn('absolute path',
+                      main.destination_problems('\\\\server\\share')[0])
+
+    def test_a_drive_letter_is_rejected(self):
+        self.assertIn('drive letter', main.destination_problems('C:/x')[0])
+
+    def test_a_dotdot_component_is_rejected(self):
+        for destination in ('..', 'a/../../b', 'a/..', '../b'):
+            problems = main.destination_problems(destination)
+            self.assertEqual(1, len(problems), destination)
+            self.assertIn('".." component', problems[0])
+
+    def test_dotdot_inside_a_name_is_accepted(self):
+        # A file really can be called "..banner", and rejecting it would
+        # be a false positive an operator could not work around.
+        self.assertEqual([], main.destination_problems('a/..banner'))
+
+    def test_an_empty_destination_is_rejected(self):
+        self.assertEqual(['destination is empty'],
+                         main.destination_problems(''))
+
+    def test_a_destination_which_is_not_a_string_is_rejected(self):
+        self.assertEqual(['destination is a int, expected a string'],
+                         main.destination_problems(42))
+
+    def test_validate_job_names_the_job_type(self):
+        self.assertEqual(
+            ['directory destination "/etc" is an absolute path, which some '
+             'unzip implementations extract outside the target directory'],
+            main.validate_job({'name': 'x', 'type': 'directory',
+                               'source': '/etc', 'destination': '/etc'}))
+
+    def test_a_shell_emitter_without_a_destination_is_still_fine(self):
+        self.assertEqual([], main.validate_job(
+            {'name': 'x', 'type': 'shell_emitter', 'command': 'true'}))
+
+
 class ValidateConfigurationTestCase(testtools.TestCase):
     def test_the_shipped_examples_validate(self):
         for name in ('openstack-kolla-ansible', 'shakenfist-ci-failure'):
@@ -205,6 +262,14 @@ class EmittedJobTestCase(TempDirTestCase):
     def test_an_emitted_job_missing_a_field_is_skipped(self):
         result = self.gather_emitting({'name': 'bad', 'type': 'file'})
         self.assertBundleSurvived(result, 'file job has no destination')
+
+    def test_an_emitted_job_with_an_escaping_destination_is_skipped(self):
+        # A shell_emitter command composing a destination from its own
+        # output is the one runtime route to an escaping member name.
+        result = self.gather_emitting(
+            {'name': 'bad', 'type': 'shell', 'command': 'true',
+             'destination': '../../etc/cron.d/backdoor'})
+        self.assertBundleSurvived(result, 'shell destination')
 
     def test_a_job_which_fails_to_construct_does_not_end_the_bundle(self):
         # Validation passes this one, so it reaches construction. That is

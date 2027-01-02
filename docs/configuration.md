@@ -137,6 +137,13 @@ This configuration cannot be collected:
         directory, file, shell, shell_emitter
 ```
 
+A `destination` is also checked for shapes that would not stay inside the
+directory the bundle is extracted into: an absolute path, a drive letter, or
+a `..` component. `zipfile` sanitises almost nothing, and what little it does
+sanitise depends on which code path stored the file, so the configuration is
+where this is settled. A name like `..banner` is fine; only a whole `..`
+path component is refused.
+
 Nothing is collected in that case. A support bundle is usually gathered once,
 under time pressure, by somebody who cannot easily try again, so a
 configuration error is better as an immediate refusal than as a bundle which
