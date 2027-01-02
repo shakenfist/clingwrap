@@ -29,6 +29,8 @@ useful for any system debugging scenario.
 
 - [Command Types](command-types.md) - Detailed documentation of all command
   types
+- [Release Notes](release-notes.md) - What changed in each release, and what
+  to check when upgrading
 
 ### Development
 
