@@ -72,6 +72,23 @@ class FileJob(Job):
         return []
 
 
+def resolves_within(base, path):
+    """Does path, with every symlink resolved, still sit inside base?
+
+    base must already be realpath()ed. Both sides are resolved because
+    the gathered directory may itself be reached through a link: with
+    /etc/apache2 -> /opt/apache2 every file below it resolves into
+    /opt/apache2, and comparing against the configured source as written
+    would reject the entire tree.
+    """
+    try:
+        return os.path.commonpath([base, os.path.realpath(path)]) == base
+    except ValueError:
+        # commonpath rejects a mix of absolute and relative paths, and
+        # paths on different Windows drives. Neither can be inside base.
+        return False
+
+
 class DirectoryJob(Job):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -85,9 +102,18 @@ class DirectoryJob(Job):
         self.log('Executing')
         jobname = f'Generated FileJob for directory {self.source}'
         exclude_re = re.compile(self.exclude) if self.exclude else None
+        source_real = os.path.realpath(self.source)
         skipped = 0
+        escaped = 0
 
-        for root, _, files in os.walk(self.source):
+        # os.walk does not descend symlinked directories, so only files
+        # need the containment check below.
+        for root, dirs, files in os.walk(self.source):
+            for directory in dirs:
+                linkpath = os.path.join(root, directory)
+                if os.path.islink(linkpath):
+                    self.log(f'Not descending symlinked directory {linkpath}')
+
             relative = os.path.relpath(root, self.source)
             destination = self.destination
             if relative != os.curdir:
@@ -97,6 +123,20 @@ class DirectoryJob(Job):
                 filepath = os.path.join(root, file)
                 if exclude_re and exclude_re.search(filepath):
                     skipped += 1
+                    continue
+
+                # A symlink is archived as its target's contents, so one
+                # pointing out of the gathered directory would widen the
+                # bundle past what the job asked for -- a link under
+                # /etc/apache2 to a key in /etc/ssl/private would store
+                # that key as though it were an Apache config. Links
+                # resolving back inside are the normal case and are kept:
+                # /etc/apache2/sites-enabled holds nothing else.
+                if os.path.islink(filepath) and not resolves_within(source_real, filepath):
+                    escaped += 1
+                    self.log(f'Skipped symlink {filepath} -> '
+                             f'{os.path.realpath(filepath)}, which resolves '
+                             'outside the gathered directory')
                     continue
 
                 j = {
@@ -110,6 +150,8 @@ class DirectoryJob(Job):
 
         if skipped:
             self.log(f'Skipped {skipped} files matching exclude pattern')
+        if escaped:
+            self.log(f'Skipped {escaped} symlinks resolving outside {self.source}')
 
 
 class ShellJob(Job):
