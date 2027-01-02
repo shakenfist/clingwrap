@@ -122,6 +122,33 @@ never a path. The built-ins are read out of the installed package, so they
 resolve the same way whether clingwrap was installed from a wheel or run
 from a source checkout.
 
+## Validation
+
+Clingwrap checks every job in the configuration before it creates the output
+file, and refuses to run if any of them is unusable: an unknown `type`, a
+missing `name`, or a missing `source`, `destination` or `command` where the
+job's type needs one. All the problems it finds are reported together, with
+each job identified by its position and name:
+
+```
+This configuration cannot be collected:
+    job 4 ("apache2 configuration"): directory job has no destination
+    job 9 ("hostnamectl"): job has unknown type "shel", expected one of
+        directory, file, shell, shell_emitter
+```
+
+Nothing is collected in that case. A support bundle is usually gathered once,
+under time pressure, by somebody who cannot easily try again, so a
+configuration error is better as an immediate refusal than as a bundle which
+looks complete and is quietly missing a job.
+
+A `shell_emitter` job produces further jobs while the bundle is being
+collected, which is too late for that check. Those are validated as they
+arrive instead: one that cannot be run is recorded in `clingwrap.log` and
+skipped, and the rest of the collection continues. The same applies to a job
+which fails while it is being set up. Search the log for `Skipping job:` to
+see what was left out.
+
 ## Best Practices
 
 ### Organizing Commands
