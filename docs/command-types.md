@@ -84,6 +84,19 @@ Recursively copy all files in a directory hierarchy.
 The `exclude` field accepts a Python regular expression. Files whose full path
 matches the pattern are skipped.
 
+It is a regular expression, not a glob. `*.lock` is not a valid regular
+expression, and clingwrap refuses a configuration containing it rather than
+failing partway through the collection; write `.*\.lock` instead. Patterns
+are compiled before any collection starts, so a mistake costs you a message
+and not a bundle with a directory missing from it.
+
+The expression is evaluated once per path found in the walk, with no bound on
+how long one evaluation may take. A pattern whose backtracking explodes --
+nested quantifiers over an alternation, such as `(a+)+b` -- will stall the
+gather against a long enough path, with nothing further written to
+`clingwrap.log`. If a collection stops making progress, the last directory
+job in the log names the pattern it was using.
+
 Examples:
 
 ```yaml

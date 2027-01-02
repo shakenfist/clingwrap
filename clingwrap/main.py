@@ -197,6 +197,61 @@ JOB_MAP = {
 }
 
 
+def exclude_problems(exclude):
+    """Return the reasons an exclude pattern cannot be used.
+
+    Compiled here rather than only in DirectoryJob.execute(), where
+    re.error landed in process_job()'s except clause: the directory was
+    skipped as a failed job, halfway through a collection which had
+    already started, and the operator got a bundle short a directory.
+    """
+    if not isinstance(exclude, str):
+        return [f'exclude is a {type(exclude).__name__}, expected a string']
+
+    try:
+        re.compile(exclude)
+    except re.error as e:
+        return [f'exclude pattern "{exclude}" is not a valid regular '
+                f'expression: {e}']
+
+    return []
+
+
+def destination_problems(destination):
+    """Return the reasons a destination is unsafe as a ZIP member name.
+
+    zipfile sanitises almost nothing. ZipFile.write() strips a leading
+    separator and a drive letter, writestr() strips neither, and neither
+    of them removes a ".." component -- so which rules applied depended on
+    whether FileJob took its write() path or the writestr() fallback it
+    uses when a file has vanished or could not be read.
+
+    The separators and drive letters are matched directly rather than
+    through os.path, because what matters is the machine which extracts
+    the bundle, and that is not necessarily the one which collected it.
+    """
+    if not isinstance(destination, str):
+        return [f'destination is a {type(destination).__name__}, '
+                'expected a string']
+
+    if not destination:
+        return ['destination is empty']
+
+    problems = []
+    if destination.startswith(('/', '\\')):
+        problems.append(
+            f'destination "{destination}" is an absolute path, which some '
+            'unzip implementations extract outside the target directory')
+    if re.match(r'^[A-Za-z]:', destination):
+        problems.append(f'destination "{destination}" starts with a drive '
+                        'letter')
+    if '..' in re.split(r'[\\/]', destination):
+        problems.append(f'destination "{destination}" has a ".." component, '
+                        'which escapes the directory it is extracted into')
+
+    return problems
+
+
 def validate_job(kwargs):
     """Return the reasons a job definition cannot be run, if any.
 
@@ -224,8 +279,20 @@ def validate_job(kwargs):
 
     # An explicit null counts as absent: a destination of None reached
     # os.path.join() and failed there, several directories into the walk.
-    return [f'{job_type} job has no {field}'
-            for field in job_class.REQUIRED if kwargs.get(field) is None]
+    problems = [f'{job_type} job has no {field}'
+                for field in job_class.REQUIRED if kwargs.get(field) is None]
+
+    exclude = kwargs.get('exclude')
+    if exclude is not None:
+        problems += [f'{job_type} {problem}'
+                     for problem in exclude_problems(exclude)]
+
+    destination = kwargs.get('destination')
+    if destination is not None:
+        problems += [f'{job_type} {problem}'
+                     for problem in destination_problems(destination)]
+
+    return problems
 
 
 def validate_configuration(queued):
