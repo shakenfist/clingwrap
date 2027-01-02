@@ -243,6 +243,9 @@ def validate_configuration(queued):
         return [f'the configuration is a {type(queued).__name__}, '
                 'expected a list of jobs']
 
+    if not queued:
+        return ['the configuration has no jobs']
+
     problems = []
     for index, kwargs in enumerate(queued):
         label = f'job {index + 1}'
@@ -444,7 +447,7 @@ def gather(ctx, target=None, output=None):
                             # accumulating them in a queue
                             process_job(newjob)
                     except Exception as e:
-                        if job:
+                        if job is not None:
                             log_write(
                                 kwargs['type'],
                                 job.id,

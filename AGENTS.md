@@ -78,7 +78,8 @@ tox -eflake8
 
 A test must never execute a gathered configuration: doing so runs the
 bundle's shell commands against the machine running the tests. Stop
-`gather()` at configuration parsing instead. See "Running the tests" in
+`gather()` at configuration parsing instead; the one exception is
+`EmittedJobTestCase`, which replaces the shell_emitter command. See "Running the tests" in
 [docs/development.md](docs/development.md).
 
 ## Common Tasks

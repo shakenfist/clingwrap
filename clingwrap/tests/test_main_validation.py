@@ -86,6 +86,10 @@ class ValidateConfigurationTestCase(testtools.TestCase):
         self.assertEqual(['the configuration is empty'],
                          main.validate_configuration(None))
 
+    def test_a_configuration_with_no_jobs_is_reported(self):
+        self.assertEqual(['the configuration has no jobs'],
+                         main.validate_configuration([]))
+
     def test_a_configuration_which_is_not_a_list_is_reported(self):
         # A single job written without its leading dash parses as a dict,
         # which used to fail with a bare TypeError from the for loop.

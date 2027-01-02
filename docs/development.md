@@ -23,6 +23,9 @@ Tests must not execute a gathered configuration: doing so runs shell
 commands against the developer's own machine. The `--target` tests stop
 `gather()` at the point where it parses the configuration it resolved,
 which is far enough to cover resolution without collecting anything.
+The exception is `EmittedJobTestCase` in `test_main_validation.py`, which
+needs a real `gather()` to exercise jobs invented at runtime: it replaces
+the shell_emitter command so no shell runs against the host.
 
 ## Continuous integration
 
