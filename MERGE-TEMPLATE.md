@@ -854,7 +854,7 @@ at the time of writing:
 | `functional-tests:check_paths` | persistent `static` | nothing of the branch's executes, but the checkout keeps the job token in `.git/config` so `dorny/paths-filter` can fetch a base sha, so the branch's tree sits beside a `contents: read` token |
 | `codeql-analysis:analyze` | persistent `static` | autobuild over the merge ref, which executes the branch's own build -- and the only containment is the job's fork guard |
 | `mermaid-lint:mermaid-lint` | ephemeral `vm` | fork-guarded, and the checker comes from `shakenfist/actions` rather than the tree, so the diagrams are read as data |
-| `functional-tests:can-enqueue`, `can-merge` | persistent `static` | no checkout; a jq expression over `needs` |
+| `functional-tests:can-enqueue` | persistent `static` | no checkout; a jq expression over `needs` |
 
 The inventory is the source; this table is a snapshot, and the file wins
 where they disagree. Note the split in the right-hand column: the
